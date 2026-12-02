@@ -67,6 +67,28 @@ async def test_now_playing_and_stop_grace(hass: HomeAssistant, freezer):
     assert board(hass).state == "idle"
 
 
+async def test_now_playing_ignores_sonos_tv_input(hass: HomeAssistant, freezer):
+    hass.states.async_set("media_player.arc", "idle")
+    entry = await setup(hass)
+    await add_source(hass, entry, "now_playing", {"entity_ids": ["media_player.arc"], "priority": "ambient", "weight": 1})
+
+    tv = {"media_title": "TV", "media_content_id": "x-sonos-htastream:RINCON_38420BE2FBA701400:spdif"}
+    hass.states.async_set("media_player.arc", "playing", tv)
+    await hass.async_block_till_done()
+    assert board(hass).state == "idle"
+
+    hass.states.async_set("media_player.arc", "playing", {"media_title": "Shoop", "media_artist": "Salt-N-Pepa"})
+    await hass.async_block_till_done()
+    assert board(hass).attributes["message"] == "NOW PLAYING\nSHOOP\nSALT-N-PEPA"
+
+    hass.states.async_set("media_player.arc", "playing", tv)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=31))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert board(hass).state == "idle"
+
+
 async def test_calendar_next_event(hass: HomeAssistant):
     start = (dt_util.now() + timedelta(hours=2)).replace(minute=30, second=0, microsecond=0)
     fake_service(hass, "calendar", "get_events",

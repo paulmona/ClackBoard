@@ -7,7 +7,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import (
     async_call_later,
@@ -126,6 +126,11 @@ class WeatherSource(Source):
             a.get("wind_speed"), a.get("wind_speed_unit") or ""))
 
 
+def _is_tv_input(state: State) -> bool:
+    # A Sonos soundbar passing TV audio reports "playing" with the title "TV"; that is not a song.
+    return str(state.attributes.get("media_content_id") or "").startswith("x-sonos-htastream:")
+
+
 class NowPlayingSource(Source):
     _stop_timer: CALLBACK_TYPE | None = None
 
@@ -135,7 +140,8 @@ class NowPlayingSource(Source):
 
     async def async_update(self, event: Event[EventStateChangedData] | None = None) -> None:
         players = [self.hass.states.get(e) for e in self.data["entity_ids"]]
-        playing = [p for p in players if p and p.state == "playing" and p.attributes.get("media_title")]
+        playing = [p for p in players if p and p.state == "playing" and p.attributes.get("media_title")
+                   and not _is_tv_input(p)]
         # Prefer the player that just changed, so the board follows whatever was started last.
         if event and (new := event.data["new_state"]) in playing:
             playing.insert(0, new)
