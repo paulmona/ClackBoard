@@ -43,7 +43,9 @@ class Source:
         self.name = subentry.title
         self._unsubs: list[CALLBACK_TYPE] = []
         self._text: str | None = None
-        self._posted: str | None = None
+        # Unknown at start: the board may have restored this source's item from storage, so the first
+        # update with nothing to show must clear it.
+        self._posted: str | None = ""
 
     async def async_start(self) -> None:
         for key in ("active_from", "active_to"):
@@ -54,6 +56,7 @@ class Source:
             self._unsubs.append(async_track_state_change_event(self.hass, [hide], self._hide_changed))
         self.listen()
         await self.async_update()
+        self._apply()
 
     @callback
     def _hide_changed(self, _event: Event[EventStateChangedData]) -> None:

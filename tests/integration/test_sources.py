@@ -89,6 +89,21 @@ async def test_now_playing_ignores_sonos_tv_input(hass: HomeAssistant, freezer):
     assert board(hass).state == "idle"
 
 
+async def test_source_clears_item_restored_after_restart(hass: HomeAssistant, freezer):
+    hass.states.async_set("media_player.arc", "playing", {"media_title": "Shoop", "media_artist": "Salt-N-Pepa"})
+    entry = await setup(hass)
+    await add_source(hass, entry, "now_playing", {"entity_ids": ["media_player.arc"], "priority": "ambient", "weight": 1})
+    assert board(hass).attributes["message"] == "NOW PLAYING\nSHOOP\nSALT-N-PEPA"
+    freezer.tick(timedelta(seconds=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass.states.async_set("media_player.arc", "idle")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert board(hass).state == "idle"
+    assert board(hass).attributes["queue"] == []
 async def test_hide_while_entity_is_on(hass: HomeAssistant):
     hass.states.async_set("input_boolean.guest_mode", "off")
     entry = await setup(hass)
