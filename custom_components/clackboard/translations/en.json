@@ -151,14 +151,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "title": "Top line, e.g. your town. Defaults to your Home Assistant location name.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji for the current conditions, such as a sun or a cloud, in front of the conditions line.",
+            "emoji_char": "One emoji to use always, instead of following the conditions. Leave empty to follow them."
           }
         },
         "reconfigure": {
@@ -169,14 +175,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "title": "Top line, e.g. your town. Defaults to your Home Assistant location name.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji for the current conditions, such as a sun or a cloud, in front of the conditions line.",
+            "emoji_char": "One emoji to use always, instead of following the conditions. Leave empty to follow them."
           }
         }
       },
@@ -197,14 +209,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "entity_ids": "Shows the song and artist while any of these plays, and leaves the queue 30 seconds after they stop.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         },
         "reconfigure": {
@@ -214,14 +232,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "entity_ids": "Shows the song and artist while any of these plays, and leaves the queue 30 seconds after they stop.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         }
       },
@@ -243,13 +267,19 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         },
         "reconfigure": {
@@ -260,13 +290,19 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         }
       },
@@ -287,14 +323,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "entity_id": "Needs the Team Tracker integration from HACS.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         },
         "reconfigure": {
@@ -304,14 +346,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "entity_id": "Needs the Team Tracker integration from HACS.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         }
       },
@@ -331,13 +379,19 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         },
         "reconfigure": {
@@ -346,13 +400,19 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         }
       },
@@ -374,14 +434,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "name": "For example CHRISTMAS. It leaves the board after the date.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         },
         "reconfigure": {
@@ -392,14 +458,20 @@
             "priority": "Priority",
             "weight": "Rotation weight",
             "active_from": "Active from",
-            "active_to": "Active until"
+            "active_to": "Active until",
+            "hide_when": "Hide while on",
+            "emoji": "Show an emoji",
+            "emoji_char": "Emoji"
           },
           "data_description": {
             "name": "For example CHRISTMAS. It leaves the board after the date.",
             "priority": "Ambient rotates with other content. Normal shows once when the content changes. Alert interrupts.",
             "weight": "How long it stays in rotation compared with other ambient content; 2 shows twice as long.",
             "active_from": "Only show it from this time. Leave both times empty to show it all day.",
-            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window."
+            "active_to": "Stop showing it at this time. Can be earlier than the start, for an overnight window.",
+            "hide_when": "Hidden while this entity is on, for example a guest mode switch.",
+            "emoji": "Puts an emoji in front of the first line.",
+            "emoji_char": "Your own emoji instead of the default. Leave empty for the default."
           }
         }
       },

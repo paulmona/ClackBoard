@@ -97,6 +97,8 @@ Every source also has:
 - **Priority:** usually ambient, so it rotates with the rest. Normal shows once each time the content changes; alert interrupts.
 - **Rotation weight:** how long it stays compared with other ambient content (2 shows twice as long).
 - **Active from / until:** an optional daily window, for example weather only in the mornings.
+- **Hide while on:** an optional entity, such as a guest mode switch. The source stays off the board while it is on.
+- **Show an emoji:** puts an emoji in front of the first line: 🎵 for now playing, 📅 for calendars, 🏆 for sports, 💬 for quotes, ⏳ for countdowns. Weather follows the conditions (☀️, ☁️, 🌧️, ❄️ and so on) on its conditions line. **Emoji** sets your own instead.
 
 Sources lay out for 6 x 22 (centred on a bigger board) and drop characters the board has no flap for, such as accents and emoji.
 

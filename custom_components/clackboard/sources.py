@@ -32,6 +32,9 @@ def _time(v: str | None) -> time | None:
 
 
 class Source:
+    kind = ""
+    emoji_line = 0  # which board line the emoji goes in front of
+
     def __init__(self, hass: HomeAssistant, board: Board, subentry: ConfigSubentry) -> None:
         self.hass = hass
         self.board = board
@@ -49,9 +52,18 @@ class Source:
             if t := _time(self.data.get(key)):
                 self._unsubs.append(async_track_time_change(
                     self.hass, self._window_edge, hour=t.hour, minute=t.minute, second=t.second))
+        if hide := self.data.get("hide_when"):
+            self._unsubs.append(async_track_state_change_event(self.hass, [hide], self._hide_changed))
         self.listen()
         await self.async_update()
         self._apply()
+
+    @callback
+    def _hide_changed(self, _event: Event[EventStateChangedData]) -> None:
+        self._apply()
+
+    def emoji(self) -> str | None:
+        return self.data.get("emoji_char") or fmt.DEFAULT_EMOJI.get(self.kind)
 
     @callback
     def _window_edge(self, _now: datetime) -> None:
@@ -71,6 +83,8 @@ class Source:
         """Recompute the text and publish it."""
 
     def _active(self) -> bool:
+        if (hide := self.data.get("hide_when")) and self.hass.states.is_state(hide, "on"):
+            return False
         start, end = _time(self.data.get("active_from")), _time(self.data.get("active_to"))
         if not (start and end):
             return True
@@ -79,6 +93,8 @@ class Source:
 
     @callback
     def publish(self, text: str | None) -> None:
+        if text and self.data.get("emoji"):
+            text = fmt.with_emoji(text, self.emoji(), self.emoji_line)
         self._text = text
         self._apply()
 
@@ -105,6 +121,13 @@ class Source:
 
 
 class WeatherSource(Source):
+    kind = "weather"
+    emoji_line = 1  # the condition
+    _condition = ""
+
+    def emoji(self) -> str | None:
+        return self.data.get("emoji_char") or fmt.WEATHER_EMOJI.get(self._condition)
+
     def listen(self) -> None:
         self.on_change([self.data["entity_id"]])
         self.every(timedelta(minutes=30))
@@ -124,6 +147,7 @@ class WeatherSource(Source):
         except (HomeAssistantError, IndexError, AttributeError) as err:
             _LOGGER.debug("No daily forecast from %s: %s", entity, err)
         a = st.attributes
+        self._condition = st.state
         self.publish(fmt.weather(
             self.data.get("title") or self.hass.config.location_name, st.state, a.get("temperature"), high, low,
             a.get("wind_speed"), a.get("wind_speed_unit") or ""))
@@ -135,6 +159,7 @@ def _is_tv_input(state: State) -> bool:
 
 
 class NowPlayingSource(Source):
+    kind = "now_playing"
     _stop_timer: CALLBACK_TYPE | None = None
 
     def listen(self) -> None:
@@ -164,6 +189,7 @@ class NowPlayingSource(Source):
 
 
 class CalendarSource(Source):
+    kind = "calendar"
     def listen(self) -> None:
         self.on_change([self.data["entity_id"]])
         self.every(timedelta(minutes=5))
@@ -196,6 +222,7 @@ class CalendarSource(Source):
 
 
 class SportsSource(Source):
+    kind = "sports"
     def listen(self) -> None:
         self.on_change([self.data["entity_id"]])
 
@@ -205,6 +232,7 @@ class SportsSource(Source):
 
 
 class QuoteSource(Source):
+    kind = "quote"
     def listen(self) -> None:
         self.at_midnight()
 
@@ -213,6 +241,7 @@ class QuoteSource(Source):
 
 
 class CountdownSource(Source):
+    kind = "countdown"
     def listen(self) -> None:
         self.at_midnight()
 

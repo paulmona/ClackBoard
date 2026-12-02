@@ -78,3 +78,11 @@ def test_every_quote_fits_with_its_author():
 
 def test_quote_changes_daily():
     assert fmt.quote(QUOTES, date(2026, 12, 1)) != fmt.quote(QUOTES, date(2026, 12, 2))
+
+
+def test_with_emoji_needs_room():
+    assert fmt.with_emoji("NEXT UP\nDENTIST", "📅") == "📅 NEXT UP\nDENTIST"
+    assert fmt.with_emoji("NEXT UP\nDENTIST", "📅", line=1) == "NEXT UP\n📅 DENTIST"
+    full = "X" * 21
+    assert fmt.with_emoji(full, "📅") == full
+    assert fmt.with_emoji("A", None) == "A"

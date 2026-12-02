@@ -74,8 +74,11 @@ COMMON: list[tuple[str, bool, Any]] = [
                                                                  mode=sel.NumberSelectorMode.SLIDER))),
     ("active_from", False, sel.TimeSelector()),
     ("active_to", False, sel.TimeSelector()),
+    ("hide_when", False, sel.EntitySelector(sel.EntitySelectorConfig())),
+    ("emoji", True, sel.BooleanSelector()),
+    ("emoji_char", False, sel.TextSelector()),
 ]
-DEFAULTS = {"priority": AMBIENT, "weight": 1, "mode": "next"}
+DEFAULTS = {"priority": AMBIENT, "weight": 1, "mode": "next", "emoji": False}
 
 
 class SourceFlow(ConfigSubentryFlow):
