@@ -4,6 +4,7 @@
   <tizen:application id="ClckBrd001.ClackBoard" package="ClckBrd001" required_version="4.0"/>
   <tizen:profile name="tv-samsung"/>
   <content src="index.html"/>
+  <icon src="icon.png"/>
   <name>ClackBoard</name>
   <description>Split-flap message board driven by Home Assistant.</description>
   <access origin="*" subdomains="true"/>

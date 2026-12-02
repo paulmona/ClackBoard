@@ -6,7 +6,7 @@
     "build": "node build.mjs",
     "dev": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "build:tizen": "node build.mjs && cp tizen/config.xml dist/",
+    "build:tizen": "node build.mjs && cp tizen/config.xml tizen/icon.png dist/",
     "build:android": "node build.mjs && cd android && ./gradlew -q assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../ClackBoard.apk"
   },
   "repository": {
