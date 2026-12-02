@@ -40,7 +40,9 @@ class Source:
         self.name = subentry.title
         self._unsubs: list[CALLBACK_TYPE] = []
         self._text: str | None = None
-        self._posted: str | None = None
+        # Unknown at start: the board may have restored this source's item from storage, so the first
+        # update with nothing to show must clear it.
+        self._posted: str | None = ""
 
     async def async_start(self) -> None:
         for key in ("active_from", "active_to"):
@@ -49,6 +51,7 @@ class Source:
                     self.hass, self._window_edge, hour=t.hour, minute=t.minute, second=t.second))
         self.listen()
         await self.async_update()
+        self._apply()
 
     @callback
     def _window_edge(self, _now: datetime) -> None:
