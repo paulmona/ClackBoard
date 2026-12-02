@@ -89,6 +89,48 @@ async def test_now_playing_ignores_sonos_tv_input(hass: HomeAssistant, freezer):
     assert board(hass).state == "idle"
 
 
+async def test_hide_while_entity_is_on(hass: HomeAssistant):
+    hass.states.async_set("input_boolean.guest_mode", "off")
+    entry = await setup(hass)
+    await add_source(hass, entry, "countdown", {"name": "Trip", "date": "2099-01-01", "priority": "ambient",
+                                                "weight": 1, "hide_when": "input_boolean.guest_mode"})
+    assert board(hass).state == "Countdown: Trip"
+
+    hass.states.async_set("input_boolean.guest_mode", "on")
+    await hass.async_block_till_done()
+    assert board(hass).state == "idle"
+
+    hass.states.async_set("input_boolean.guest_mode", "off")
+    await hass.async_block_till_done()
+    assert board(hass).state == "Countdown: Trip"
+
+
+async def test_emoji_follows_the_weather(hass: HomeAssistant):
+    hass.config.location_name = "Collingwood"
+    hass.states.async_set("weather.home", "sunny", {"temperature": 8})
+    fake_service(hass, "weather", "get_forecasts", {"weather.home": {"forecast": []}})
+    entry = await setup(hass)
+    await add_source(hass, entry, "weather", {"entity_id": "weather.home", "priority": "ambient", "weight": 1,
+                                              "emoji": True})
+    assert board(hass).attributes["message"].startswith("COLLINGWOOD\n☀️ SUNNY\n")
+
+    hass.states.async_set("weather.home", "cloudy", {"temperature": 8})
+    await hass.async_block_till_done()
+    assert board(hass).attributes["message"].startswith("COLLINGWOOD\n☁️ CLOUDY\n")
+
+
+async def test_emoji_custom_and_off(hass: HomeAssistant):
+    hass.states.async_set("media_player.arc", "playing", {"media_title": "Shoop", "media_artist": "Salt-N-Pepa"})
+    entry = await setup(hass)
+    sub = await add_source(hass, entry, "now_playing", {"entity_ids": ["media_player.arc"], "priority": "ambient",
+                                                        "weight": 1, "emoji": True, "emoji_char": "🎸"})
+    assert board(hass).attributes["message"] == "🎸 NOW PLAYING\nSHOOP\nSALT-N-PEPA"
+
+    hass.config_entries.async_update_subentry(entry, sub, data={**sub.data, "emoji": False})
+    await hass.async_block_till_done()
+    assert board(hass).attributes["message"] == "NOW PLAYING\nSHOOP\nSALT-N-PEPA"
+
+
 async def test_calendar_next_event(hass: HomeAssistant):
     start = (dt_util.now() + timedelta(hours=2)).replace(minute=30, second=0, microsecond=0)
     fake_service(hass, "calendar", "get_events",

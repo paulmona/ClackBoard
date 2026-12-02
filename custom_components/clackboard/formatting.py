@@ -70,6 +70,22 @@ CONDITIONS = {
 }
 
 
+WEATHER_EMOJI = {
+    "clear-night": "🌙", "cloudy": "☁️", "exceptional": "⚠️", "fog": "🌫️", "hail": "🌨️", "lightning": "🌩️",
+    "lightning-rainy": "⛈️", "partlycloudy": "⛅", "pouring": "🌧️", "rainy": "🌧️", "snowy": "❄️",
+    "snowy-rainy": "🌨️", "sunny": "☀️", "windy": "💨", "windy-variant": "💨",
+}
+DEFAULT_EMOJI = {"now_playing": "🎵", "calendar": "📅", "sports": "🏆", "quote": "💬", "countdown": "⏳"}
+
+
+def with_emoji(text: str, emoji: str | None, line: int = 0) -> str:
+    """Put an emoji (one tile) and a space before a line, if the line has room for both."""
+    lines = text.split("\n")
+    if emoji and line < len(lines) and len(lines[line]) + 2 <= COLS:
+        lines[line] = f"{emoji} {lines[line]}"
+    return "\n".join(lines)
+
+
 def _n(v: float | None) -> str:
     return "-" if v is None else str(int(round(float(v))))
 
