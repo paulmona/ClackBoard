@@ -279,7 +279,8 @@ class ClackBoardCard extends HTMLElement {
   private async send(message: string, typed: boolean): Promise<void> {
     const id = this.entity();
     if (!this._hass || !id || !message) return this.setStatus(message ? "" : "Type a message first.", !message);
-    const data: Record<string, unknown> = { message, priority: this.els.priority.value };
+    // One slot for the card, so a new message replaces the last one at once instead of queueing behind it.
+    const data: Record<string, unknown> = { message, priority: this.els.priority.value, id: "card" };
     const minutes = parseFloat(this.els.minutes.value);
     if (minutes > 0) data.duration = Math.round(minutes * 60);
     this.els.send.disabled = true;
