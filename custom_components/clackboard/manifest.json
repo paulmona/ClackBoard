@@ -1,7 +1,7 @@
 {
   "domain": "clackboard",
   "name": "ClackBoard",
-  "after_dependencies": ["frontend", "http"],
+  "after_dependencies": ["frontend", "http", "websocket_api"],
   "codeowners": ["@paulmona"],
   "config_flow": true,
   "documentation": "https://github.com/paulmona/ClackBoard#home-assistant-integration",

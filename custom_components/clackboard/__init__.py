@@ -25,6 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
+from . import composer
 from .board import Board
 from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, EMOJI_ALIASES, EMOJI_STYLES, ENTRANCES, MAX_COLS, MAX_ROWS, SPEEDS, STYLES
 from .queue import NORMAL, PRIORITIES
@@ -101,6 +102,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return handle
 
     await _register_card(hass)
+    await composer.async_setup(hass)
     hass.services.async_register(DOMAIN, "post", post, POST_SCHEMA)
     hass.services.async_register(DOMAIN, "clear", clear, CLEAR_SCHEMA)
     hass.services.async_register(DOMAIN, "timer_start", timer("start"), TIMER_START_SCHEMA)

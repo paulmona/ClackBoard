@@ -7,6 +7,11 @@ interface Hass {
   states: Record<string, { state: string; attributes: Record<string, unknown> } | undefined>;
   callService(domain: string, service: string, data: Record<string, unknown>,
               target?: Record<string, unknown>): Promise<unknown>;
+  callWS<T>(msg: Record<string, unknown>): Promise<T>;
+}
+interface Saved {
+  favourites: string[];
+  history: string[];
 }
 interface Config {
   entity?: string;
@@ -49,6 +54,18 @@ const STYLE = `
   .send:disabled { opacity: 0.5; cursor: default; }
   .status { margin-top: 8px; font-size: 13px; color: var(--secondary-text-color); min-height: 1em; }
   .status.err { color: var(--error-color); }
+  .save { padding: 8px 12px; font-size: 14px; border: 1px solid var(--divider-color); border-radius: 4px;
+          cursor: pointer; background: none; color: var(--primary-text-color); }
+  details { margin-top: 8px; }
+  details[hidden] { display: none; }
+  summary { cursor: pointer; color: var(--secondary-text-color); font-size: 14px; padding: 4px 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--divider-color); }
+  li .m { flex: 1; min-width: 0; padding: 8px 4px; cursor: pointer; font: 14px monospace; text-transform: uppercase;
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--primary-text-color); }
+  li button { border: 0; background: none; cursor: pointer; padding: 8px; font-size: 14px;
+              color: var(--primary-color); }
+  .empty { font-size: 13px; color: var(--secondary-text-color); padding: 4px 0 8px; }
 `;
 
 class ClackBoardCard extends HTMLElement {
@@ -58,7 +75,9 @@ class ClackBoardCard extends HTMLElement {
   private els!: {
     title: HTMLElement; board: HTMLSelectElement; grid: HTMLElement; live: HTMLElement; text: HTMLTextAreaElement;
     priority: HTMLSelectElement; minutes: HTMLInputElement; send: HTMLButtonElement; status: HTMLElement;
+    save: HTMLButtonElement; favs: HTMLDetailsElement; recent: HTMLDetailsElement;
   };
+  private saved: Saved = { favourites: [], history: [] };
   private shown = ""; // key of the grid last drawn, to skip redraws on unrelated state changes
 
   static getConfigForm() {
@@ -114,18 +133,31 @@ class ClackBoardCard extends HTMLElement {
             <option value="normal">Normal</option><option value="alert">Alert</option><option value="ambient">Ambient</option>
           </select></label>
           <label>Minutes <input class="minutes" type="number" min="0" step="any" placeholder="auto"></label>
+          <button type="button" class="save" title="Save as a favourite" aria-label="Save as a favourite" hidden>☆</button>
           <button type="button" class="send">Send</button>
         </div>
         <div class="status" role="status"></div>
+        <details class="favs" open hidden><summary>Favourites</summary><ul></ul></details>
+        <details class="recent" hidden><summary>Recent</summary><ul></ul></details>
       </ha-card>`;
     const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
     this.els = {
       title: q(".head h1"), board: q(".boards"), grid: q(".grid"), live: q(".live"), text: q("textarea"),
       priority: q(".priority"), minutes: q(".minutes"), send: q(".send"), status: q(".status"),
+      save: q(".save"), favs: q(".favs"), recent: q(".recent"),
     };
+    this.els.save.addEventListener("click", () => {
+      const m = this.els.text.value.trim();
+      if (m) this.store("/favourite", m).then(() => this.setStatus("Saved to favourites."));
+      else this.setStatus("Type a message first.", true);
+    });
+    // Favourites and history live in the integration; an older version without them just hides the lists.
+    this.ws("").then(() => {
+      this.els.save.hidden = this.els.favs.hidden = this.els.recent.hidden = false;
+    }, () => {});
     this.els.text.addEventListener("input", () => this.update());
     this.els.board.addEventListener("change", () => this.update());
-    this.els.send.addEventListener("click", () => this.send());
+    this.els.send.addEventListener("click", () => this.send(this.els.text.value.trim(), true));
     for (const b of Array.from(root.querySelectorAll<HTMLButtonElement>(".palette button"))) {
       b.addEventListener("click", () => this.insert(`{${b.dataset.c}}`));
     }
@@ -199,9 +231,53 @@ class ClackBoardCard extends HTMLElement {
     this.els.status.classList.toggle("err", err);
   }
 
-  private async send(): Promise<void> {
+  private ws(cmd: string, data: Record<string, unknown> = {}): Promise<void> {
+    return this._hass!.callWS<Saved>({ type: `clackboard/composer${cmd}`, ...data }).then((saved) => {
+      this.saved = saved;
+      this.renderLists();
+    });
+  }
+
+  private store(cmd: string, message: string, keep = true): Promise<void> {
+    return this.ws(cmd, cmd === "/favourite" ? { message, keep } : { message }).catch((err) =>
+      this.setStatus(`Not saved: ${(err as Error).message ?? err}`, true));
+  }
+
+  private renderLists(): void {
+    const list = (el: HTMLDetailsElement, items: string[], empty: string, fav: boolean) => {
+      const ul = el.querySelector("ul")!;
+      ul.innerHTML = items.length ? "" : `<div class="empty">${empty}</div>`;
+      for (const m of fav ? [...items].reverse() : items) {
+        const li = document.createElement("li");
+        const text = document.createElement("span");
+        text.className = "m";
+        text.textContent = m.replace(/\\n|\n/g, " / ");
+        text.title = "Edit";
+        text.addEventListener("click", () => {
+          this.els.text.value = m;
+          this.els.text.focus();
+          this.update();
+        });
+        const button = (label: string, title: string, fn: () => void) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = label;
+          b.title = b.ariaLabel = title;
+          b.addEventListener("click", fn);
+          return b;
+        };
+        li.append(text, button("Send", "Send again", () => this.send(m, false)));
+        li.append(fav ? button("✕", "Remove from favourites", () => this.store("/favourite", m, false))
+                      : button("☆", "Save as a favourite", () => this.store("/favourite", m)));
+        ul.appendChild(li);
+      }
+    };
+    list(this.els.favs, this.saved.favourites, "Save a message with ☆ to send it again later.", true);
+    list(this.els.recent, this.saved.history, "Messages you send appear here.", false);
+  }
+
+  private async send(message: string, typed: boolean): Promise<void> {
     const id = this.entity();
-    const message = this.els.text.value.trim();
     if (!this._hass || !id || !message) return this.setStatus(message ? "" : "Type a message first.", !message);
     const data: Record<string, unknown> = { message, priority: this.els.priority.value };
     const minutes = parseFloat(this.els.minutes.value);
@@ -210,13 +286,14 @@ class ClackBoardCard extends HTMLElement {
     try {
       await this._hass.callService("clackboard", "post", data, { entity_id: id });
       this.setStatus("Sent.");
-      this.els.text.value = "";
+      if (typed) this.els.text.value = "";
       this.update();
     } catch (err) {
-      this.setStatus(`Not sent: ${(err as Error).message ?? err}`, true);
+      return this.setStatus(`Not sent: ${(err as Error).message ?? err}`, true);
     } finally {
       this.els.send.disabled = false;
     }
+    if (!this.els.recent.hidden) this.store("/sent", message);
   }
 }
 
