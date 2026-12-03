@@ -75,7 +75,7 @@ class ClackBoardCard extends HTMLElement {
   private els!: {
     title: HTMLElement; board: HTMLSelectElement; grid: HTMLElement; live: HTMLElement; text: HTMLTextAreaElement;
     priority: HTMLSelectElement; minutes: HTMLInputElement; send: HTMLButtonElement; status: HTMLElement;
-    save: HTMLButtonElement; favs: HTMLDetailsElement; recent: HTMLDetailsElement;
+    save: HTMLButtonElement; favs: HTMLDetailsElement; recent: HTMLDetailsElement; clear: HTMLButtonElement;
   };
   private saved: Saved = { favourites: [], history: [] };
   private shown = ""; // key of the grid last drawn, to skip redraws on unrelated state changes
@@ -133,7 +133,8 @@ class ClackBoardCard extends HTMLElement {
             <option value="normal">Normal</option><option value="alert">Alert</option><option value="ambient">Ambient</option>
           </select></label>
           <label>Minutes <input class="minutes" type="number" min="0" step="any" placeholder="auto"></label>
-          <button type="button" class="save" title="Save as a favourite" aria-label="Save as a favourite" hidden>☆</button>
+          <button type="button" class="save clear" title="Remove the message showing now" hidden>Clear</button>
+          <button type="button" class="save star" title="Save as a favourite" aria-label="Save as a favourite" hidden>☆</button>
           <button type="button" class="send">Send</button>
         </div>
         <div class="status" role="status"></div>
@@ -144,8 +145,9 @@ class ClackBoardCard extends HTMLElement {
     this.els = {
       title: q(".head h1"), board: q(".boards"), grid: q(".grid"), live: q(".live"), text: q("textarea"),
       priority: q(".priority"), minutes: q(".minutes"), send: q(".send"), status: q(".status"),
-      save: q(".save"), favs: q(".favs"), recent: q(".recent"),
+      save: q(".star"), favs: q(".favs"), recent: q(".recent"), clear: q(".clear"),
     };
+    this.els.clear.addEventListener("click", () => this.clear());
     this.els.save.addEventListener("click", () => {
       const m = this.els.text.value.trim();
       if (m) this.store("/favourite", m).then(() => this.setStatus("Saved to favourites."));
@@ -196,10 +198,14 @@ class ClackBoardCard extends HTMLElement {
       return;
     }
     const a = st.attributes;
+    // Clear removes a posted message. Content sources keep their own items up to date, so they are left alone.
+    this.els.clear.hidden = !this.clearable(a.id);
     const typed = this.els.text.value;
     // With nothing typed, the preview shows what the board is showing now.
     const source = typed.trim() ? typed : String(a.message ?? "");
-    this.els.live.textContent = typed.trim() ? "Preview" : `Showing now: ${st.state}`;
+    // A source's title says what is showing; a generated id or the card's own slot says nothing useful.
+    const what = /^(alert|normal|ambient)-\d+-\d+$|^card$|^idle$/.test(st.state) ? "" : `: ${st.state}`;
+    this.els.live.textContent = typed.trim() ? "Preview" : `Showing now${what}`;
     const msg = parse(source);
     setSize(msg.rows ?? a.rows, msg.cols ?? a.cols);
     this.draw(msg.grid ?? layout(msg.text ?? ""));
@@ -274,6 +280,22 @@ class ClackBoardCard extends HTMLElement {
     };
     list(this.els.favs, this.saved.favourites, "Save a message with ☆ to send it again later.", true);
     list(this.els.recent, this.saved.history, "Messages you send appear here.", false);
+  }
+
+  private clearable(id: unknown): id is string {
+    return typeof id === "string" && !id.startsWith("source_");
+  }
+
+  private async clear(): Promise<void> {
+    const entity = this.entity();
+    const id = entity ? this._hass?.states[entity]?.attributes.id : undefined;
+    if (!this._hass || !entity || !this.clearable(id)) return;
+    try {
+      await this._hass.callService("clackboard", "clear", { id }, { entity_id: entity });
+      this.setStatus("Cleared.");
+    } catch (err) {
+      this.setStatus(`Not cleared: ${(err as Error).message ?? err}`, true);
+    }
   }
 
   private async send(message: string, typed: boolean): Promise<void> {
