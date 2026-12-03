@@ -68,7 +68,7 @@ data:
 
 ### Dashboard card
 
-The integration adds a **ClackBoard** card to dashboards: edit a dashboard, **Add card**, and search for ClackBoard. Type a message and the card previews it as the board will lay it out, with the board's current size. With nothing typed, it shows what the board is showing now. The colour buttons insert colour tiles at the cursor. **Send** posts it with the chosen priority and, optionally, how many minutes it stays. A new message from the card replaces the card's last one straight away. With more than one board, the card has a menu to pick which one.
+The integration adds a **ClackBoard** card to dashboards: edit a dashboard, **Add card**, and search for ClackBoard. Type a message and the card previews it as the board will lay it out, with the board's current size. With nothing typed, it shows what the board is showing now. The colour buttons insert colour tiles at the cursor. **Send** posts it with the chosen priority and, optionally, how many minutes it stays. A new message from the card replaces the card's last one straight away, and **Clear** removes the message showing now (content sources are left alone). With more than one board, the card has a menu to pick which one.
 
 ☆ saves the message as a favourite, and the card lists recent messages it sent. Tap one to edit it, or **Send** to send it again. Both are kept in Home Assistant, so every phone and dashboard shares them.
 
