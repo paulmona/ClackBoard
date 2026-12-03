@@ -52,7 +52,7 @@ data:
 | `ambient` | Rotates with the content sources whenever nothing else is queued | Until cleared or replaced |
 
 - **`duration`** overrides how long the message stays.
-- **`id`** names the message. Posting again with the same `id` replaces it in place, so an automation can update its own slot without checking what else is on the board. `clackboard.clear` removes a message by `id`, or everything without one.
+- **`id`** names the message. Posting again with the same `id` replaces it in place, so an automation can update its own slot without checking what else is on the board. A normal message replaced with new text gets its full duration again; the same text keeps its remaining time. `clackboard.clear` removes a message by `id`, or everything without one.
 - **`transition`, `speed`, `entrance`, `emoji`, `rows` and `cols`** change the look for that message (see [Look](#look)).
 - **Target** a board's sensor, its device, or an area, floor or label it is in. Without a target, the action goes to every board.
 
@@ -68,7 +68,7 @@ data:
 
 ### Dashboard card
 
-The integration adds a **ClackBoard** card to dashboards: edit a dashboard, **Add card**, and search for ClackBoard. Type a message and the card previews it as the board will lay it out, with the board's current size. With nothing typed, it shows what the board is showing now. The colour buttons insert colour tiles at the cursor. **Send** posts it with the chosen priority and, optionally, how many minutes it stays. With more than one board, the card has a menu to pick which one.
+The integration adds a **ClackBoard** card to dashboards: edit a dashboard, **Add card**, and search for ClackBoard. Type a message and the card previews it as the board will lay it out, with the board's current size. With nothing typed, it shows what the board is showing now. The colour buttons insert colour tiles at the cursor. **Send** posts it with the chosen priority and, optionally, how many minutes it stays. A new message from the card replaces the card's last one straight away. With more than one board, the card has a menu to pick which one.
 
 ☆ saves the message as a favourite, and the card lists recent messages it sent. Tap one to edit it, or **Send** to send it again. Both are kept in Home Assistant, so every phone and dashboard shares them.
 

@@ -46,10 +46,14 @@ class BoardQueue:
     rot_at: float | None = None  # when the current ambient item came up; None while something else shows
 
     def post(self, item: Item) -> None:
-        """Add an item, or replace the one with the same id in place (ambient keeps its rotation slot)."""
+        """Add an item, or replace the one with the same id in place (ambient keeps its rotation slot).
+
+        A normal item posted again with the same message keeps its clock, so an automation re-posting it does not
+        keep it up forever; a new message gets its full duration."""
         for i, old in enumerate(self.items):
             if old.id == item.id:
-                if old.priority == item.priority == NORMAL and old.shown_at is not None:
+                if (old.priority == item.priority == NORMAL and old.shown_at is not None
+                        and old.message == item.message):
                     item.shown_at = old.shown_at
                 self.items[i] = item
                 return

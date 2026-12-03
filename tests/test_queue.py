@@ -80,6 +80,18 @@ def test_normals_show_once_in_turn():
     assert b.current(40).id == "ambient"
 
 
+def test_normal_replaced_keeps_clock_unless_message_changes():
+    b = q.BoardQueue()
+    b.post(item("card", q.NORMAL, duration=20, message="ONE"))
+    assert b.current(0).message == "ONE"
+    b.post(item("card", q.NORMAL, duration=20, posted=5, message="ONE"))
+    assert b.next_change(5) == 20
+    b.post(item("card", q.NORMAL, duration=20, posted=10, message="TWO"))
+    assert b.current(10).message == "TWO"
+    assert b.next_change(10) == 30
+    assert len(b.items) == 1
+
+
 def test_ambient_expiry():
     b = q.BoardQueue()
     b.post(item("np", q.AMBIENT, duration=30))
