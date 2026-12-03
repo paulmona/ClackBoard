@@ -35,10 +35,22 @@ const opts = {
   outfile: "dist/app.js",
   define: { __CONFIG__: JSON.stringify(config) },
 };
+// The dashboard card ships inside the integration, which serves it; HACS installs straight from the
+// repository, so the built file is committed (CI checks it is current).
+const card = {
+  entryPoints: ["src/card.ts"],
+  bundle: true,
+  minify: true,
+  format: "iife",
+  target: "es2020",
+  outfile: "custom_components/clackboard/frontend/clackboard-card.js",
+};
 if (process.argv.includes("--watch")) {
   await (await esbuild.context(opts)).watch();
+  await (await esbuild.context(card)).watch();
   console.log("watching src/ ...");
 } else {
   await esbuild.build(opts);
+  await esbuild.build(card);
   console.log(`dist/ built${config.haUrl ? ` for ${config.haUrl}` : " (no Home Assistant configured)"}`);
 }
