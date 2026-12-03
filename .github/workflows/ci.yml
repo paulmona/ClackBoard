@@ -26,6 +26,8 @@ jobs:
         run: node tools/version.mjs
       - run: npm run typecheck
       - run: npm run build:tizen
+      - name: Dashboard card is built and committed
+        run: git diff --exit-code custom_components/clackboard/frontend
 
   integration:
     runs-on: ubuntu-latest

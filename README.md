@@ -66,6 +66,15 @@ data:
   transition: curtain
 ```
 
+### Dashboard card
+
+The integration adds a **ClackBoard** card to dashboards: edit a dashboard, **Add card**, and search for ClackBoard. Type a message and the card previews it as the board will lay it out, with the board's current size. With nothing typed, it shows what the board is showing now. The colour buttons insert colour tiles at the cursor. **Send** posts it with the chosen priority and, optionally, how many minutes it stays. With more than one board, the card has a menu to pick which one.
+
+```yaml
+type: custom:clackboard-card
+entity: sensor.kitchen_board   # optional; defaults to the first board
+```
+
 ### Message formats
 
 | Input | Example |

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -21,6 +23,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.service import async_extract_config_entry_ids
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .board import Board
 from .const import CONF_HOLD, CONF_PRESENCE, DEFAULT_HOLD, DOMAIN, EMOJI_ALIASES, EMOJI_STYLES, ENTRANCES, MAX_COLS, MAX_ROWS, SPEEDS, STYLES
@@ -29,6 +32,7 @@ from .sources import SOURCES
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.NUMBER]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+CARD_URL = "/clackboard/clackboard-card.js"
 
 type ClackBoardEntry = ConfigEntry[Board]
 
@@ -96,12 +100,27 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 board.timer_command(action, d.total_seconds() if d else None)
         return handle
 
+    await _register_card(hass)
     hass.services.async_register(DOMAIN, "post", post, POST_SCHEMA)
     hass.services.async_register(DOMAIN, "clear", clear, CLEAR_SCHEMA)
     hass.services.async_register(DOMAIN, "timer_start", timer("start"), TIMER_START_SCHEMA)
     for action in ("pause", "resume", "cancel"):
         hass.services.async_register(DOMAIN, f"timer_{action}", timer(action), TIMER_SCHEMA)
     return True
+
+
+async def _register_card(hass: HomeAssistant) -> None:
+    """Serve the dashboard card and load it on every dashboard, so it needs no resource set up by hand."""
+    if hass.http is None or "frontend" not in hass.config.components:
+        return
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
+
+    version = (await async_get_integration(hass, DOMAIN)).version
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(CARD_URL, str(Path(__file__).parent / "frontend" / "clackboard-card.js"), True)])
+    # The version in the URL makes browsers fetch the card again after an update.
+    add_extra_js_url(hass, f"{CARD_URL}?v={version}")
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

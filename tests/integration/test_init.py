@@ -1,5 +1,7 @@
 import json
 from datetime import timedelta
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
@@ -199,3 +201,15 @@ async def test_board_size_limits(hass: HomeAssistant):
     for bad in ({"rows": 0}, {"rows": 25}, {"cols": 65}):
         with pytest.raises(vol.Invalid):
             await post(hass, message="X", **bad)
+
+
+async def test_serves_the_dashboard_card(hass: HomeAssistant):
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    hass.config.components.add("frontend")
+    with patch("homeassistant.components.frontend.add_extra_js_url") as add_js:
+        await setup(hass)
+    (paths,), _ = hass.http.async_register_static_paths.call_args
+    assert paths[0].url_path == "/clackboard/clackboard-card.js"
+    assert Path(paths[0].path).is_file()
+    url = add_js.call_args.args[1]
+    assert url.startswith("/clackboard/clackboard-card.js?v=")
