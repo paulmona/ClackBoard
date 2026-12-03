@@ -213,3 +213,31 @@ async def test_serves_the_dashboard_card(hass: HomeAssistant):
     assert Path(paths[0].path).is_file()
     url = add_js.call_args.args[1]
     assert url.startswith("/clackboard/clackboard-card.js?v=")
+
+
+async def test_composer_favourites_and_history(hass: HomeAssistant, hass_ws_client, hass_storage, freezer):
+    await setup(hass)
+    ws = await hass_ws_client(hass)
+
+    async def cmd(type_, **data):
+        await ws.send_json_auto_id({"type": f"clackboard/composer{type_}", **data})
+        res = await ws.receive_json()
+        assert res["success"], res
+        return res["result"]
+
+    assert await cmd("") == {"favourites": [], "history": []}
+    for m in ("ONE", "TWO", "ONE"):
+        result = await cmd("/sent", message=m)
+    assert result["history"] == ["ONE", "TWO"]
+    await cmd("/favourite", message="HI")
+    await cmd("/favourite", message="BYE")
+    assert (await cmd("/favourite", message="HI", keep=False))["favourites"] == ["BYE"]
+
+    for _ in range(25):
+        result = await cmd("/sent", message=f"M{_}")
+    assert len(result["history"]) == 20 and result["history"][0] == "M24"
+
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass_storage["clackboard.composer"]["data"]["favourites"] == ["BYE"]
