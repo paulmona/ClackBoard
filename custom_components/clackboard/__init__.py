@@ -156,6 +156,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ClackBoardEntry) -> bool
     # Content sources are subentries; adding, changing or removing one, or changing options, reloads the entry.
     board.sources = [SOURCES[s.subentry_type](hass, board, s) for s in entry.subentries.values()
                      if s.subentry_type in SOURCES]
+    # A removed source cannot clear its own item. It tries on unload, but the reload can read storage before
+    # that save lands, so the item came back and rotated for good. Drop any source item without a source.
+    board.drop_orphans({source.item_id for source in board.sources})
     for source in board.sources:
         await source.async_start()
     entry.async_on_unload(entry.add_update_listener(_reload))

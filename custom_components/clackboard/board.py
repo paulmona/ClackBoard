@@ -136,6 +136,11 @@ class Board:
         self.refresh()
 
     @callback
+    def drop_orphans(self, source_ids: set[str]) -> None:
+        if self.queue.drop(lambda i: i.id.startswith("source_") and i.id not in source_ids):
+            self.refresh()
+
+    @callback
     def set_rotation(self, rotate: bool | None = None, cadence: float | None = None) -> None:
         if rotate is not None:
             self.queue.rotate = rotate

@@ -15,6 +15,11 @@ export class HomeAssistant {
   private retryMs = 1000;
   private ping: number | undefined;
   private stopped = false;
+  // A connection can die without a close event (TV asleep, Wi-Fi drop, a suspended app brought back), and
+  // then the board would freeze on its last message for good. Any message from HA, including the answer
+  // to a ping, proves the connection is alive; silence for longer than this means it is not.
+  private lastHeard = 0;
+  private static readonly SILENCE_MS = 45000;
 
   constructor(
     private url: string,
@@ -27,6 +32,10 @@ export class HomeAssistant {
     private onSize: (rows: unknown, cols: unknown) => void = () => {},
   ) {
     this.connect();
+    // A TV app resumed from the background may hold a connection that died while it was suspended.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") this.reconnect();
+    });
   }
 
   close(): void {
@@ -42,14 +51,32 @@ export class HomeAssistant {
     this.onStatus("connecting");
     const ws = new WebSocket(wsUrl(this.url));
     this.ws = ws;
-    ws.onmessage = (ev) => this.handle(JSON.parse(ev.data as string));
-    ws.onclose = () => {
-      window.clearInterval(this.ping);
+    this.lastHeard = Date.now();
+    ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
+      this.lastHeard = Date.now();
+      this.handle(JSON.parse(ev.data as string));
+    };
+    ws.onclose = () => {
+      // A connection dropped by reconnect() closes after its replacement exists; leave the new one alone.
+      if (this.ws !== ws) return;
+      window.clearInterval(this.ping);
       this.onStatus("disconnected");
       window.setTimeout(() => this.connect(), this.retryMs);
       this.retryMs = Math.min(this.retryMs * 2, 60000);
     };
+  }
+
+  /** Drop the current connection, whatever state it is in, and open a new one. */
+  private reconnect(): void {
+    if (this.stopped || !this.ws) return;
+    window.clearInterval(this.ping);
+    const ws = this.ws;
+    this.ws = null;
+    ws.close();
+    this.onStatus("disconnected");
+    this.retryMs = 1000;
+    this.connect();
   }
 
   private send(msg: Record<string, unknown>): number {
@@ -81,7 +108,11 @@ export class HomeAssistant {
         // Commands (timers) arrive as clackboard_timer events fired from HA scripts or automations.
         // HA lets only admin users subscribe to custom events; without admin, timers just never arrive.
         this.commandsId = this.send({ type: "subscribe_events", event_type: "clackboard_timer" });
-        this.ping = window.setInterval(() => this.send({ type: "ping" }), 30000);
+        window.clearInterval(this.ping);
+        this.ping = window.setInterval(() => {
+          if (Date.now() - this.lastHeard > HomeAssistant.SILENCE_MS) this.reconnect();
+          else this.send({ type: "ping" });
+        }, 15000);
         break;
       case "event":
         if (msg.id === this.entitiesId) {
