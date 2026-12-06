@@ -10,7 +10,7 @@ android {
         applicationId = "io.github.paulmona.clackboard"
         minSdk = 23
         targetSdk = 35
-        versionName = "0.5.1"
+        versionName = "0.5.2"
         // Derived so every release can install over the last one: 0.2.0 is 200, 1.4.12 is 10412.
         versionCode = versionName!!.split(".").map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
     }

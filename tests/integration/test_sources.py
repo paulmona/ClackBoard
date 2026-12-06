@@ -211,3 +211,17 @@ async def test_reconfigure_and_remove(hass: HomeAssistant):
     assert hass.config_entries.async_remove_subentry(entry, sub.subentry_id)
     await hass.async_block_till_done()
     assert board(hass).state == "idle"
+
+
+async def test_removed_source_item_does_not_come_back(hass: HomeAssistant, hass_storage):
+    # Removing a source reloads the board, and the reload could read storage before the clear was saved.
+    entry = MockConfigEntry(domain=DOMAIN, title="ClackBoard", data={})
+    entry.add_to_hass(hass)
+    gone = {"id": "source_removed", "message": "CURRENT WEATHER", "priority": "ambient", "duration": None,
+            "posted": 0.0, "weight": 1.0, "name": "Weather: gone"}
+    posted = {**gone, "id": "news", "message": "HELLO", "name": None}
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1, "key": f"{DOMAIN}.{entry.entry_id}", "data": {"queue": {"items": [gone, posted]}}}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert [i["id"] for i in board(hass).attributes["queue"]] == ["news"]

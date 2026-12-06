@@ -64,6 +64,11 @@ class BoardQueue:
         self.items = [i for i in self.items if item_id is not None and i.id != item_id]
         return len(self.items) != before
 
+    def drop(self, matches) -> bool:
+        before = len(self.items)
+        self.items = [i for i in self.items if not matches(i)]
+        return len(self.items) != before
+
     def _expire(self, now: float) -> None:
         self.items = [i for i in self.items if (e := i.expires()) is None or e > now]
 

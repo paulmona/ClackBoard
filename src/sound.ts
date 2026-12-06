@@ -123,7 +123,8 @@ export class FlapSound {
     }
   }
 
-  /** Browsers may start audio suspended until a key press; TV app shells normally allow it. */
+  /** Browsers may start audio suspended until a key press. Tizen also suspends it when the app is launched
+   * remotely or comes back from the background (art mode), and no key press follows; so every sound retries. */
   resume(): void {
     if (this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
   }
@@ -131,7 +132,8 @@ export class FlapSound {
   /** Rings the timer bell for a few seconds; it stops on its own. */
   ring(): void {
     const ctx = this.ctx;
-    if (!ctx || !this.master || ctx.state !== "running") return;
+    if (!ctx || !this.master) return;
+    if (ctx.state !== "running") return this.resume();
     this.stopRing();
     this.bellBuf = this.bellBuf ?? bell(ctx);
     const src = ctx.createBufferSource();
@@ -157,7 +159,8 @@ export class FlapSound {
 
   play(landed: number[]): void {
     const ctx = this.ctx;
-    if (!ctx || !this.master || ctx.state !== "running") return;
+    if (!ctx || !this.master) return;
+    if (ctx.state !== "running") return this.resume();
     const t = ctx.currentTime;
     const frameSec = this.lastPlay ? t - this.lastPlay : 1 / 60;
     this.lastPlay = t;
