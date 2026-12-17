@@ -11,7 +11,7 @@ node tools/mock-ha.mjs           # fake Home Assistant on :8123 (INTEGRATION=1 t
 
 To hear a change to `src/sound.ts` without a TV, render it to a WAV file: `node tools/sound-render.mjs out.wav board 25` renders all modules changing at 25 fps; the scenes are `board`, `word` (one row) and `tick` (one module).
 
-URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`, `entrance`, `rows`, `cols`.
+URL parameters override saved settings and `.env` for testing: `ha`, `token`, `entity`, `message`, `demo`, `mute`, `transition`, `speed`, `entrance`, `rows`, `cols`, `close`, `art`.
 
 The dashboard card (`src/card.ts`) builds into `custom_components/clackboard/frontend/`, which is committed because HACS installs straight from the repository. Run `npm run build` and commit the result after changing it or `src/chars.ts`; CI fails if it is out of date.
 

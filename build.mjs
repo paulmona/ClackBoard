@@ -19,6 +19,8 @@ const config = {
   haToken: e.CLACKBOARD_HA_TOKEN ?? "",
   entity: e.CLACKBOARD_ENTITY ?? "input_text.clackboard_message",
   emoji: e.CLACKBOARD_EMOJI ?? "mono", // mono or colour (color works too)
+  close: e.CLACKBOARD_CLOSE ?? "", // "empty": close the app once the board has gone blank
+  artApp: e.CLACKBOARD_ART_APP ?? "org.tizen.art-app", // opened on close; empty = just close
 };
 
 mkdirSync("dist", { recursive: true });

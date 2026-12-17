@@ -35,6 +35,7 @@ Notes:
 - The app runs only while open in normal TV mode. On The Frame it does not run in Art Mode.
 - The certificate is tied to that TV. A different TV needs its device ID added to the certificate.
 - If you built with a `.env`, the `.wgt` contains your Home Assistant token. Do not share it.
+- If `tizen install` fails with `install failed[118, -12] ... Invalid format of certificate in signature` on a TV that took the same certificate before, check that the TV can reach the internet, then restart it (hold the remote's power button until the TV restarts) and install again. On a 2024 Frame kept offline, an install failed 11 days after the last good one; being online for 10 minutes did not fix it, and being online through a restart did. Afterwards, installs worked offline again. A 2022 Frame (Tizen 6.5) behaved the same way: a restart while offline did not help, and a restart while online did.
 
 ## The Frame: show messages, then go back to Art Mode
 
@@ -88,3 +89,31 @@ actions:
     target:
       entity_id: media_player.<tv>
 ```
+
+### Or let ClackBoard go back to Art Mode by itself
+
+Build with `CLACKBOARD_CLOSE=empty` in `.env` (or add `close=empty` to the URL when testing). Once the board has shown a message and then stays blank for three seconds, ClackBoard opens the Frame's art app and closes, so the TV goes back to Art Mode without Home Assistant doing anything. Give the alert a `duration` when you post it and that is the whole automation:
+
+```yaml
+actions:
+  - action: clackboard.post
+    target:
+      entity_id: sensor.<room>_board
+    data:
+      message: SOMEONE AT THE DOOR
+      priority: alert
+      duration:
+        minutes: 2
+  - action: media_player.play_media
+    target:
+      entity_id: media_player.<tv>
+    data:
+      media_content_type: app
+      media_content_id: ClckBrd001.ClackBoard
+```
+
+- A new message before then simply replaces the old one; the board closes after the last one ends.
+- It acts only while ClackBoard is on screen. If someone switched to watching something, nothing happens.
+- ClackBoard opened by hand stays up until a message has come and gone.
+- Closing an app on a Frame lands on the TV input, not on the art, which is why it opens the art app (`org.tizen.art-app`, the 2024 Frame's; set `CLACKBOARD_ART_APP` if yours differs, or leave it empty to just close). If the art app won't open, ClackBoard stays up rather than dropping to the input.
+- This needs the `application.launch` privilege, which the Tizen build includes.

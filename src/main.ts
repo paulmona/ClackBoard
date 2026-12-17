@@ -8,11 +8,24 @@ import { isEntrance, isSpeed, isStyle, plan } from "./transitions";
 
 // Optional defaults injected at build time from .env. Settings saved on the setup screen
 // override them, and URL parameters override both for development.
-declare const __CONFIG__: { haUrl: string; haToken: string; entity: string; emoji: string };
-declare const tizen: { application: { getCurrentApplication(): { exit(): void } } } | undefined;
+declare const __CONFIG__: { haUrl: string; haToken: string; entity: string; emoji: string; close: string; artApp: string };
+declare const tizen:
+  | {
+      application: {
+        getCurrentApplication(): { exit(): void };
+        launch(id: string, onSuccess?: () => void, onError?: (e: { name: string }) => void): void;
+      };
+    }
+  | undefined;
 
 const KEY_ENTER = 13;
 const KEY_BACK = 10009;
+// With close=empty, the app closes itself once the board has shown a message and then stayed blank
+// this long, so whatever launched it (an automation, say) needn't come back to close it.
+const CLOSE_AFTER_MS = 3000;
+// On a Samsung Frame, closing an app lands on the TV input, not on the art. Opening the art app first
+// puts the Frame back in Art Mode.
+const FRAME_ART_APP = "org.tizen.art-app";
 
 const DEMO = [
   "HELLO",
@@ -69,8 +82,34 @@ function start(): void {
     const sp = [m.speed, param("speed")].find(isSpeed) ?? setup.look.speed;
     board.set(grid, at, false, plan(tr, sp));
   };
+  // Close-when-empty, opt-in: a URL parameter, then the build's setting.
+  const closeWhenEmpty = (param("close") ?? __CONFIG__.close) === "empty";
+  const artApp = param("art") ?? __CONFIG__.artApp ?? FRAME_ART_APP;
+  let hadMessage = false;
+  let blankSince = 0;
+  let closing = false;
+  const close = () => {
+    closing = true;
+    if (typeof tizen === "undefined") return;
+    const exit = () => tizen!.application.getCurrentApplication().exit();
+    if (!artApp) return exit();
+    // If the art app won't open (not a Frame, or not allowed), stay up rather than drop to the TV input.
+    try {
+      tizen.application.launch(artApp, exit, () => undefined);
+    } catch {
+      /* stay up */
+    }
+  };
+  // Count only what was on screen: a hidden app (the TV switched to something else) must never act,
+  // and the art app can leave ClackBoard running in the background, so each return starts afresh.
+  document.addEventListener("visibilitychange", () => {
+    hadMessage = !document.hidden && !!message.trim();
+    blankSince = 0;
+    closing = false;
+  });
   const show = (text: string) => {
     message = text;
+    if (text.trim() && !document.hidden) hadMessage = true;
     if (timerText === null) flip(text, now + 300);
   };
 
@@ -149,6 +188,12 @@ function start(): void {
       timerText = tt;
     }
     board.draw();
+    if (closeWhenEmpty && hadMessage && !closing && !document.hidden) {
+      const blank = !message.trim() && timerText === null && !setup.isOpen && !board.busy();
+      if (!blank) blankSince = 0;
+      else if (!blankSince) blankSince = t;
+      else if (t - blankSince > CLOSE_AFTER_MS) close();
+    }
     if (demo && !board.busy()) {
       settledAt = settledAt || t;
       if (t - settledAt > 8000) {
