@@ -20,6 +20,11 @@ export class HomeAssistant {
   // to a ping, proves the connection is alive; silence for longer than this means it is not.
   private lastHeard = 0;
   private static readonly SILENCE_MS = 45000;
+  // Home Assistant's clock minus this device's, in seconds. A Tizen web app's clock can be far off even when
+  // the TV's menu clock is right, and a timer's ends_at is in HA's time; a 13-minute timer once showed
+  // 499,336 hours. Measured from each fresh change, whose "lu" is HA's time at that moment.
+  private skew = 0;
+  private skewReported = false;
 
   constructor(
     private url: string,
@@ -123,6 +128,7 @@ export class HomeAssistant {
             this.attrs = { ...added.a };
             this.entity(added.s, this.attrs);
           } else if (diff) {
+            if (typeof diff["+"]?.lu === "number") this.measureSkew(diff["+"].lu);
             for (const k of diff["-"]?.a ?? []) delete this.attrs[k];
             Object.assign(this.attrs, diff["+"]?.a);
             this.entity(diff["+"]?.s, diff["+"]?.a ?? {});
@@ -141,10 +147,29 @@ export class HomeAssistant {
       // The board's size comes first, so the message is laid out at the new size.
       if ("rows" in changed || "cols" in changed) this.onSize(this.attrs.rows, this.attrs.cols);
       if ("message" in changed) this.onMessage(String(changed.message ?? ""));
-      if ("timer" in changed) this.onTimer((changed.timer as Timer) ?? null);
+      if ("timer" in changed) this.onTimer(this.toLocal((changed.timer as Timer) ?? null));
     } else {
       this.deliver(state);
     }
+  }
+
+  private measureSkew(haNow: number): void {
+    this.skew = haNow - Date.now() / 1000;
+    // Over a few seconds is a wrong clock, not network delay; say so once in HA's log so it can be seen.
+    if (Math.abs(this.skew) > 5 && !this.skewReported) {
+      this.skewReported = true;
+      this.send({
+        type: "call_service", domain: "system_log", service: "write",
+        service_data: {
+          level: "warning", logger: "clackboard.board",
+          message: `ClackBoard showing ${this.entityId}: this device's clock is ${Math.round(-this.skew)} s off Home Assistant's; timers are corrected for it`,
+        },
+      });
+    }
+  }
+
+  private toLocal(t: Timer): Timer {
+    return t && t.paused === null ? { ends_at: t.ends_at - this.skew, paused: null } : t;
   }
 
   private deliver(state: string | undefined): void {
