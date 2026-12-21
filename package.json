@@ -22,8 +22,8 @@
   "devDependencies": {
     "@types/ws": "^8.18.2",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2",
-    "ws": "^8.23.2"
+    "typescript": "^7.1.2",
+    "ws": "^8.23.3"
   },
   "private": true
 }
