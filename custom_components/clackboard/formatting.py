@@ -59,7 +59,7 @@ def tidy_title(title: str) -> str:
 
 
 def now_playing(title: str, artist: str) -> str:
-    return fit("NOW PLAYING", tidy_title(title), artist, max_lines={1: 2, 2: 1})
+    return fit("NOW PLAYING", tidy_title(title), artist, max_lines={1: 2, 2: 2})
 
 
 CONDITIONS = {
