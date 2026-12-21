@@ -39,7 +39,8 @@ def test_now_playing_matches_pauls_automation():
     assert fmt.now_playing("Babydoll (Remastered 2011)", "Jamie Miller") == "NOW PLAYING\nBABYDOLL\nJAMIE MILLER"
     assert fmt.now_playing("Shoop - Radio Edit", "Salt-N-Pepa") == "NOW PLAYING\nSHOOP\nSALT-N-PEPA"
     long = fmt.now_playing("A very long song title that keeps going and going forever", "Some Artist With A Long Name")
-    assert fits(long) and long.count("\n") == 3
+    assert fits(long) and long.count("\n") == 4
+    assert fmt.now_playing("Circle", "Edie Brickell & New Bohemians") == "NOW PLAYING\nCIRCLE\nEDIE BRICKELL & NEW\nBOHEMIANS"
 
 
 def test_calendar():
