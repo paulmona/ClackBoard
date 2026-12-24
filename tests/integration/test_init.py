@@ -122,6 +122,26 @@ async def test_timer(hass: HomeAssistant):
     assert hass.states.get(BOARD).attributes["timer"] is None
 
 
+async def test_timer_and_content_take_turns(hass: HomeAssistant, freezer):
+    await setup(hass)
+    await hass.services.async_call("number", "set_value", {"entity_id": "number.clackboard_rotation_cadence", "value": 10},
+                                   blocking=True)
+    await post(hass, message="A", priority="ambient", id="a")
+    await post(hass, message="B", priority="ambient", id="b")
+    await hass.services.async_call(DOMAIN, "timer_start", {"duration": {"minutes": 5}}, blocking=True)
+    seen = []
+    for _ in range(6):
+        st = hass.states.get(BOARD)
+        seen.append("timer" if st.attributes["timer_up"] else st.state)
+        freezer.tick(timedelta(seconds=10.1))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+    assert seen[0::2] == ["timer"] * 3
+    assert set(seen[1::2]) == {"a", "b"}  # the timer's turns don't hide the same item every time
+    await hass.services.async_call(DOMAIN, "timer_cancel", {}, blocking=True)
+    assert hass.states.get(BOARD).attributes["timer_up"] is False
+
+
 async def test_unload(hass: HomeAssistant):
     entry = await setup(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)

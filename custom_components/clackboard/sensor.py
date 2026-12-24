@@ -19,7 +19,7 @@ class BoardSensor(BoardEntity, SensorEntity):
     with). The id and the message are attributes; the message is one so it has no 255-character limit. Kept out
     of history: it changes often and can be large."""
 
-    _unrecorded_attributes = frozenset({"message", "timer", "queue"})
+    _unrecorded_attributes = frozenset({"message", "timer", "timer_up", "queue"})
 
     @property
     def native_value(self) -> str:
@@ -34,6 +34,7 @@ class BoardSensor(BoardEntity, SensorEntity):
             "message": cur.message if cur else "",
             "priority": cur.priority if cur else None,
             "timer": self.board.timer,
+            "timer_up": self.board.turns.up,
             "rows": self.board.rows,
             "cols": self.board.cols,
             "queue": [{"id": i.id, "name": i.name or i.id, "priority": i.priority} for i in self.board.queue.items],

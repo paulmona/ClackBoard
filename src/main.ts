@@ -126,7 +126,10 @@ function start(): void {
     ha?.close();
     current = s;
     status.textContent = "";
-    ha = new HomeAssistant(s.haUrl, s.token, s.entity, show, (cmd) => countdown.command(cmd), (t) => countdown.sync(t), (st) => {
+    ha = new HomeAssistant(s.haUrl, s.token, s.entity, show, (cmd) => countdown.command(cmd), (t, up) => {
+      countdown.hidden = !up;
+      countdown.sync(t);
+    }, (st) => {
       // Stay quiet when healthy; only show problems, in a corner.
       if (st === "connected") status.textContent = "";
       else if (st === "disconnected") status.textContent = "NOT CONNECTED TO HOME ASSISTANT \u00b7 PRESS OK FOR SETTINGS";
