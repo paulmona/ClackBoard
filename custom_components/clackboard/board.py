@@ -15,7 +15,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DEFAULT_COLS, DEFAULT_ROWS, DOMAIN, MAX_COLS, MAX_ROWS, TIMES_UP_SECONDS
-from .queue import DEFAULT_DURATION, BoardQueue, Item
+from .queue import DEFAULT_DURATION, BoardQueue, Item, TimerTurns
 
 
 def compose(message: Any, transition: str | None, speed: str | None, entrance: str | None = None,
@@ -48,6 +48,8 @@ class Board:
         self.hass = hass
         self.queue = BoardQueue()
         self.timer: dict[str, float | None] | None = None  # {"ends_at": epoch s, "paused": s left or None}
+        self.turns = TimerTurns()
+        self._refreshed: float | None = None
         self.current: Item | None = None
         self.rows, self.cols = DEFAULT_ROWS, DEFAULT_COLS
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}")
@@ -168,7 +170,12 @@ class Board:
         now = dt_util.utcnow().timestamp()
         if self.timer and self.timer["paused"] is None and now >= self.timer["ends_at"] + TIMES_UP_SECONDS:
             self.timer = None
+        # Rotation stands still while the timer is up, so every ambient item still gets its full turn.
+        if self.turns.up and self._refreshed is not None:
+            self.queue.defer(now - self._refreshed)
+        self._refreshed = now
         self.current = self.queue.current(now, alerts_only=not self.present)
+        self.turns.update(now, self.timer, self.current, self.queue.cadence)
         # The item showing sets the size; one without a size keeps whatever is up, and so does an empty board.
         if self.current:
             self.rows = self.current.rows or self.rows
@@ -176,7 +183,8 @@ class Board:
         if self._unsub:
             self._unsub()
             self._unsub = None
-        times = [t for t in [self.queue.next_change(now)] if t is not None]
+        times = [t for t in [self.queue.next_change(now), *self.turns.next_change(self.timer, self.queue.cadence)]
+                 if t is not None and t > now]
         if self.timer and self.timer["paused"] is None:
             times.append(self.timer["ends_at"] + TIMES_UP_SECONDS)
         if times:
