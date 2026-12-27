@@ -103,6 +103,11 @@ class BoardQueue:
                 self.rot_index += 1
         return ambient[self.rot_index % len(ambient)]
 
+    def defer(self, seconds: float) -> None:
+        """Hold ambient rotation still for time the board spent on something else (the timer's turn)."""
+        if self.rot_at is not None:
+            self.rot_at += seconds
+
     def _dwell(self, item: Item) -> float:
         return self.cadence * max(item.weight, 0.1)
 
@@ -131,3 +136,48 @@ class BoardQueue:
             items=[Item(**i) for i in data.get("items", [])],
             rot_index=int(data.get("rot_index", 0)),
         )
+
+
+TURN_SECONDS = 15.0  # longest turn a running timer, or the content, gets before the other
+FINAL_SECONDS = 60.0  # the timer stays up for its last minute
+
+
+@dataclass
+class TimerTurns:
+    """Whether a timer or the content underneath is up. They take turns, so neither hides the other.
+
+    The timer is up on its own when there is no content, and for its last minute and TIME'S UP. An alert shows
+    straight away and the timer waits for it."""
+
+    up: bool = False
+    since: float | None = None  # when this turn began; None while they are not taking turns
+
+    def update(self, now: float, timer: dict[str, float | None] | None, content: Item | None, cadence: float) -> bool:
+        if timer is None:
+            self.up, self.since = False, None
+        elif content is None or self._final(now, timer):
+            self.up, self.since = True, None
+        elif content.priority == ALERT:
+            self.up, self.since = False, None
+        elif self.since is None:
+            # Whatever was not up goes first: a new timer over content, or new content over a timer.
+            self.up, self.since = not self.up, now
+        else:
+            while now - self.since >= (turn := self.turn(cadence)):
+                self.since += turn
+                self.up = not self.up
+        return self.up
+
+    def next_change(self, timer: dict[str, float | None] | None, cadence: float) -> list[float]:
+        times = [self.since + self.turn(cadence)] if self.since is not None else []
+        if timer and timer["paused"] is None:
+            times.append(timer["ends_at"] - FINAL_SECONDS)
+        return times
+
+    @staticmethod
+    def turn(cadence: float) -> float:
+        return min(cadence, TURN_SECONDS) if cadence > 0 else TURN_SECONDS
+
+    @staticmethod
+    def _final(now: float, timer: dict[str, float | None]) -> bool:
+        return timer["paused"] is None and now >= timer["ends_at"] - FINAL_SECONDS

@@ -31,6 +31,8 @@ export class Countdown {
   private paused: number | null = null; // seconds left while paused
   private running = false;
   private doneUntil = 0;
+  /** The integration's turn-taking: true while the message underneath has its turn. */
+  hidden = false;
 
   command(data: Record<string, unknown>, now = Date.now()): void {
     const action = data.action ?? "start";
@@ -77,12 +79,12 @@ export class Countdown {
 
   /** What the board should show for the timer right now, or null to show the message. */
   text(now = Date.now()): string | null {
-    if (this.paused !== null) return `TIMER PAUSED\n${format(this.paused)}`;
+    if (this.paused !== null) return this.hidden ? null : `TIMER PAUSED\n${format(this.paused)}`;
     if (this.running && now >= this.endsAt) {
       this.running = false;
       this.doneUntil = this.endsAt + DONE_MS;
     }
-    if (this.running) return `TIMER\n${format(Math.ceil((this.endsAt - now) / 1000))}`;
+    if (this.running) return this.hidden ? null : `TIMER\n${format(Math.ceil((this.endsAt - now) / 1000))}`;
     if (now < this.doneUntil) return TIMES_UP;
     return null;
   }

@@ -125,7 +125,9 @@ A board can show content only while someone is in the room. Open the board under
 
 `clackboard.timer_start` (with a `duration`), `clackboard.timer_pause`, `clackboard.timer_resume` and `clackboard.timer_cancel` drive a board's timer, and take a target like `post`.
 
-While a timer runs, the board shows a live countdown, flipping one flap per second like a clock. When it runs out, a kitchen-timer bell rings and the board shows TIME'S UP for 30 seconds, then the last message returns. Press **OK** (or tap the screen) to silence it sooner. Messages that arrive during a timer wait until it ends, and a TV that turns on mid-timer picks it up.
+While a timer runs, the board shows a live countdown, flipping one flap per second like a clock. When it runs out, a kitchen-timer bell rings and the board shows TIME'S UP for 30 seconds, then the last message returns. Press **OK** (or tap the screen) to silence it sooner. A TV that turns on mid-timer picks it up.
+
+If the board has something else to show, such as now playing, the two take turns: each stays up for the rotation cadence, 15 seconds at most. An alert interrupts the timer, and the timer stays up for its last minute. The Apple TV app doesn't take turns yet: there a timer stays up until it ends.
 
 This automation adds voice commands through Assist, such as "start a board timer for 10 minutes". The phrase says "board timer" so that it does not collide with Assist's built-in timers.
 

@@ -22,7 +22,8 @@ export class HomeAssistant {
   private static readonly SILENCE_MS = 45000;
   // Home Assistant's clock minus this device's, in seconds. A Tizen web app's clock can be far off even when
   // the TV's menu clock is right, and a timer's ends_at is in HA's time; a 13-minute timer once showed
-  // 499,336 hours. Measured from each fresh change, whose "lu" is HA's time at that moment.
+  // 499,336 hours. Measured on connecting and every minute (clockId), and from each fresh change, whose
+  // "lu" is HA's time at that moment.
   private skew = 0;
   private skewReported = false;
 
@@ -32,7 +33,7 @@ export class HomeAssistant {
     private entityId: string,
     private onMessage: (text: string) => void,
     private onCommand: (data: Record<string, unknown>) => void,
-    private onTimer: (t: Timer) => void,
+    private onTimer: (t: Timer, up: boolean) => void,
     private onStatus: (s: Status) => void = () => {},
     private onSize: (rows: unknown, cols: unknown) => void = () => {},
   ) {
@@ -93,6 +94,7 @@ export class HomeAssistant {
   private entitiesId = 0;
   private attrs: Record<string, unknown> = {};
   private commandsId = 0;
+  private clockId = 0;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private handle(msg: any): void {
@@ -113,6 +115,8 @@ export class HomeAssistant {
         // Commands (timers) arrive as clackboard_timer events fired from HA scripts or automations.
         // HA lets only admin users subscribe to custom events; without admin, timers just never arrive.
         this.commandsId = this.send({ type: "subscribe_events", event_type: "clackboard_timer" });
+        // HA's clock, now and every minute: the state it sends first says nothing about the time.
+        this.clockId = this.send({ type: "render_template", template: "{{ now().timestamp() }}" });
         window.clearInterval(this.ping);
         this.ping = window.setInterval(() => {
           if (Date.now() - this.lastHeard > HomeAssistant.SILENCE_MS) this.reconnect();
@@ -133,6 +137,9 @@ export class HomeAssistant {
             Object.assign(this.attrs, diff["+"]?.a);
             this.entity(diff["+"]?.s, diff["+"]?.a ?? {});
           }
+        } else if (msg.id === this.clockId) {
+          const t = Number(msg.event?.result);
+          if (t > 0) this.measureSkew(t);
         } else if (msg.id === this.commandsId && msg.event?.data) {
           this.onCommand(msg.event.data);
         }
@@ -147,14 +154,22 @@ export class HomeAssistant {
       // The board's size comes first, so the message is laid out at the new size.
       if ("rows" in changed || "cols" in changed) this.onSize(this.attrs.rows, this.attrs.cols);
       if ("message" in changed) this.onMessage(String(changed.message ?? ""));
-      if ("timer" in changed) this.onTimer(this.toLocal((changed.timer as Timer) ?? null));
+      if ("timer" in changed || "timer_up" in changed) this.sendTimer();
     } else {
       this.deliver(state);
     }
   }
 
+  // An integration from before timers took turns has no timer_up: the timer is always up.
+  private sendTimer(): void {
+    this.onTimer(this.toLocal((this.attrs.timer as Timer) ?? null), this.attrs.timer_up !== false);
+  }
+
   private measureSkew(haNow: number): void {
+    const before = this.skew;
     this.skew = haNow - Date.now() / 1000;
+    // A timer that was already running when we connected came before the first measurement.
+    if (Math.abs(this.skew - before) > 2 && this.attrs.timer) this.sendTimer();
     // Over a few seconds is a wrong clock, not network delay; say so once in HA's log so it can be seen.
     if (Math.abs(this.skew) > 5 && !this.skewReported) {
       this.skewReported = true;
